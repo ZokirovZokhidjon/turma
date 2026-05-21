@@ -53,24 +53,31 @@
     </div>
 </div>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
-    import { getDatabase, ref, push, get, remove, update } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
 
-    const db = getDatabase(initializeApp({
-        databaseURL: "https://tdejur-e5d96-default-rtdb.europe-west1.firebasedatabase.app",
-        projectId: "tdejur-e5d96"
-    }));
+<script>
+    // Firebase Конфигурацияси
+    const firebaseConfig = {
+        apiKey: "AIzaSyBZzChaKMvah_Rr9Sex-ay-T3Jjo5Tr58A",
+        authDomain: "redzone-1b794.firebaseapp.com",
+        databaseURL: "https://redzone-1b794-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "redzone-1b794",
+        storageBucket: "redzone-1b794.firebasestorage.app",
+        messagingSenderId: "224500137584",
+        appId: "1:224500137584:web:a760c3a21ead427c64feb5"
+    };
 
-    // Саҳифа юкланганда парол ҳолатини текшириш
-    window.onload = async () => {
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    window.onload = () => {
         if (localStorage.getItem("isAdmin") === "7777") {
             document.getElementById("loginArea").style.display = 'none';
             document.getElementById("adminPanel").style.display = 'block';
         }
 
-        const snapshot = await get(ref(db, 'prisoners/'));
-        if (snapshot.exists()) {
+        db.ref('prisoners/').once('value', (snapshot) => {
             snapshot.forEach((child) => {
                 const p = child.val();
                 document.getElementById('prisonerTable').innerHTML += `<tr><td>${p.p1}</td><td>${p.p2}</td><td>${p.p4}</td><td>${p.p6}</td><td>${p.p8}</td><td>${p.p10}</td></tr>`;
@@ -82,27 +89,24 @@
                     </td></tr>`;
                 }
             });
-        }
+        });
     };
 
     window.checkPassword = () => {
-        const pass = document.getElementById("menuPass").value;
-        if (pass === "7777") {
+        if (document.getElementById("menuPass").value === "7777") {
             localStorage.setItem("isAdmin", "7777");
             location.reload();
         } else { alert('Парол хато!'); }
     };
 
-    window.logout = () => {
-        localStorage.removeItem("isAdmin");
-        location.reload();
-    };
+    window.logout = () => { localStorage.removeItem("isAdmin"); location.reload(); };
 
     window.saveData = () => {
         const id = document.getElementById('editId').value;
         const data = { p1: document.getElementById('p1').value, p2: document.getElementById('p2').value, p4: document.getElementById('p4').value, p6: document.getElementById('p6').value, p8: document.getElementById('p8').value, p10: document.getElementById('p10').value };
-        if (id) update(ref(db, 'prisoners/' + id), data).then(() => location.reload());
-        else push(ref(db, 'prisoners/'), data).then(() => location.reload());
+        
+        if (id) db.ref('prisoners/' + id).update(data).then(() => location.reload());
+        else db.ref('prisoners/').push(data).then(() => location.reload());
     };
 
     window.editP = (id, p) => {
@@ -113,7 +117,7 @@
         document.getElementById('saveBtn').innerText = "Янгилаш";
     };
 
-    window.delP = (id) => { if(confirm("Ўчирмоқчимисиз?")) remove(ref(db, 'prisoners/' + id)).then(() => location.reload()); };
+    window.delP = (id) => { if(confirm("Ўчирмоқчимисиз?")) db.ref('prisoners/' + id).remove().then(() => location.reload()); };
 </script>
 </body>
 </html>
