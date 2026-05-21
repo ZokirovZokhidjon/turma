@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Назорат Тизими</title>
+    <style>
+        body { background-color: #2c352a; color: #d1d8c5; font-family: sans-serif; margin: 0; }
+        .nav { background-color: #1a221a; padding: 15px; text-align: center; border-bottom: 2px solid #4a5d23; }
+        .section { background-color: #3e4a3d; padding: 15px; border-radius: 8px; margin: 15px; }
+        table { width: 100%; border-collapse: collapse; background: #262e26; font-size: 13px; }
+        th, td { border: 1px solid #556b2f; padding: 8px; text-align: left; }
+        input { width: 100%; padding: 8px; margin-bottom: 5px; background: #262e26; border: 1px solid #556b2f; color: white; border-radius: 4px; box-sizing: border-box; }
+        .btn { background-color: #4a5d23; color: white; padding: 10px 20px; border: none; cursor: pointer; font-weight: bold; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); justify-content: center; align-items: center; z-index: 9999; }
+        .card { background: #3e4a3d; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; border: 2px solid #556b2f; }
+    </style>
+</head>
+<body>
+
+<div class="nav">
+    <button class="btn" onclick="document.getElementById('adminModal').style.display = 'flex'">Шахсий кабинет</button>
+</div>
+
+<div class="section">
+    <h2>Маҳбуслар рўйхати</h2>
+    <table id="prisonerTable">
+        <tr><th>Ф.И.Ш</th><th>Модда/Кол</th><th>Муддат/Сана</th><th>Касал/Дори</th><th>Дачка/Вақт</th><th>Ходим/Камера</th></tr>
+    </table>
+</div>
+
+<div id="adminModal" class="modal">
+    <div class="card">
+        <button class="btn" onclick="document.getElementById('adminModal').style.display = 'none'" style="background:#556b2f; margin-bottom:10px;">⬅ Асосий саҳифага</button>
+        
+        <div id="loginArea">
+            <input type="password" id="menuPass" placeholder="Паролни киритинг...">
+            <button class="btn" style="width:100%" onclick="checkPassword()">Кириш</button>
+        </div>
+
+        <div id="adminPanel" style="display:none;">
+            <button class="btn" style="background:#8b0000; width:100%; margin-bottom:10px;" onclick="logout()">Чиқиш (Logout)</button>
+            <input type="hidden" id="editId">
+            <input type="text" id="p1" placeholder="Ф.И.Ш">
+            <input type="text" id="p2" placeholder="Модда / Колонна">
+            <input type="text" id="p4" placeholder="Муддат / Сана">
+            <input type="text" id="p6" placeholder="Касал / Дори">
+            <input type="text" id="p8" placeholder="Дачка / Вақт">
+            <input type="text" id="p10" placeholder="Ходим / Камера">
+            <button class="btn" id="saveBtn" style="width:100%" onclick="saveData()">Сақлаш</button>
+            <h3>Таҳрирлаш/Ўчириш</h3>
+            <table id="adminTable"></table>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import { getDatabase, ref, push, get, remove, update } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
+
+    const db = getDatabase(initializeApp({
+        databaseURL: "https://tdejur-e5d96-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "tdejur-e5d96"
+    }));
+
+    // Саҳифа юкланганда парол ҳолатини текшириш
+    window.onload = async () => {
+        if (localStorage.getItem("isAdmin") === "7777") {
+            document.getElementById("loginArea").style.display = 'none';
+            document.getElementById("adminPanel").style.display = 'block';
+        }
+
+        const snapshot = await get(ref(db, 'prisoners/'));
+        if (snapshot.exists()) {
+            snapshot.forEach((child) => {
+                const p = child.val();
+                document.getElementById('prisonerTable').innerHTML += `<tr><td>${p.p1}</td><td>${p.p2}</td><td>${p.p4}</td><td>${p.p6}</td><td>${p.p8}</td><td>${p.p10}</td></tr>`;
+                
+                if(localStorage.getItem("isAdmin") === "7777") {
+                    document.getElementById('adminTable').innerHTML += `<tr><td>${p.p1}</td><td>
+                        <button onclick='editP("${child.key}", ${JSON.stringify(p)})'>✍️</button>
+                        <button onclick="delP('${child.key}')">❌</button>
+                    </td></tr>`;
+                }
+            });
+        }
+    };
+
+    window.checkPassword = () => {
+        const pass = document.getElementById("menuPass").value;
+        if (pass === "7777") {
+            localStorage.setItem("isAdmin", "7777");
+            location.reload();
+        } else { alert('Парол хато!'); }
+    };
+
+    window.logout = () => {
+        localStorage.removeItem("isAdmin");
+        location.reload();
+    };
+
+    window.saveData = () => {
+        const id = document.getElementById('editId').value;
+        const data = { p1: document.getElementById('p1').value, p2: document.getElementById('p2').value, p4: document.getElementById('p4').value, p6: document.getElementById('p6').value, p8: document.getElementById('p8').value, p10: document.getElementById('p10').value };
+        if (id) update(ref(db, 'prisoners/' + id), data).then(() => location.reload());
+        else push(ref(db, 'prisoners/'), data).then(() => location.reload());
+    };
+
+    window.editP = (id, p) => {
+        document.getElementById('editId').value = id;
+        document.getElementById('p1').value = p.p1; document.getElementById('p2').value = p.p2;
+        document.getElementById('p4').value = p.p4; document.getElementById('p6').value = p.p6;
+        document.getElementById('p8').value = p.p8; document.getElementById('p10').value = p.p10;
+        document.getElementById('saveBtn').innerText = "Янгилаш";
+    };
+
+    window.delP = (id) => { if(confirm("Ўчирмоқчимисиз?")) remove(ref(db, 'prisoners/' + id)).then(() => location.reload()); };
+</script>
+</body>
+</html>
